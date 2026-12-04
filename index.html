@@ -1,0 +1,854 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Futbol agenti</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{ --ink:#111; --muted:#6b6b6b; --line:#111; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; }
+  body{
+    background:#fff; color:var(--ink);
+    font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:env(safe-area-inset-bottom);
+  }
+  .wrap{ max-width:520px; margin:0 auto; padding:0 16px 40px; }
+
+  header{ position:sticky; top:0; z-index:9; background:#fff; padding:14px 0 12px; border-bottom:1.5px solid var(--line); }
+  .brandrow{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+  .brandrow h1{ margin:0; font-size:12px; letter-spacing:.2em; text-transform:uppercase; font-weight:800; }
+  .rank{ font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .stats{ display:flex; margin-top:12px; border:1.5px solid var(--line); }
+  .stat{ flex:1; padding:8px 9px; border-right:1.5px solid var(--line); min-width:0; }
+  .stat:last-child{ border-right:0; }
+  .stat b{ display:block; font-size:16px; font-variant-numeric:tabular-nums; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stat span{ font-size:9px; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); }
+
+  .weekbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; }
+  .weekleft{ display:flex; flex-direction:column; gap:6px; }
+  .weeklabel{ font-size:10px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .energy{ display:flex; gap:5px; align-items:center; }
+  .dot{ width:10px; height:10px; border:1.5px solid var(--line); }
+  .dot.on{ background:var(--ink); }
+  .weekbar .btn{ width:auto; padding:10px 14px; }
+
+  .tabs{ display:flex; margin-top:18px; border-bottom:1.5px solid var(--line); }
+  .tab{ flex:1; appearance:none; background:none; border:0; padding:11px 4px; font:inherit;
+        font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:700;
+        color:#a0a0a0; cursor:pointer; }
+  .tab.active{ color:var(--ink); box-shadow:inset 0 -2.5px 0 var(--ink); }
+
+  .btn{ display:block; width:100%; padding:12px 14px; background:var(--ink); color:#fff;
+        border:1.5px solid var(--line); font:inherit; font-size:11px; font-weight:700;
+        letter-spacing:.11em; text-transform:uppercase; cursor:pointer; border-radius:0; }
+  .btn:active{ background:#2b2b2b; }
+  .btn.ghost{ background:#fff; color:var(--ink); }
+  .btn.ghost:active{ background:#f0f0f0; }
+  .btn:disabled{ opacity:.28; cursor:default; }
+  .btn.tiny{ padding:8px 10px; font-size:10px; }
+  .btnrow{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+
+  .card{ border:1.5px solid var(--line); padding:13px 14px; margin-top:12px; }
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .name{ font-size:16px; font-weight:700; letter-spacing:-.01em; }
+  .clubrow{ display:flex; align-items:center; gap:7px; margin-top:5px; }
+  .club{ font-size:11.5px; color:var(--muted); }
+  .pos{ font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:700;
+        border:1.5px solid var(--line); padding:2px 6px; white-space:nowrap; }
+  .crest{ display:block; flex:0 0 auto; }
+  .grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; margin-top:11px; }
+  .kv i{ display:block; font-style:normal; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .kv b{ font-size:13px; font-variant-numeric:tabular-nums; }
+  .note{ font-size:11.5px; color:var(--muted); margin-top:10px; }
+
+  .morale{ margin-top:12px; }
+  .morale-top{ display:flex; justify-content:space-between; font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .mbar{ height:6px; border:1.5px solid var(--line); margin-top:4px; }
+  .mbar span{ display:block; height:100%; background:var(--ink); }
+
+  .offer{ border-top:1.5px dashed rgba(17,17,17,.35); margin-top:12px; padding-top:11px; }
+  .offer-top{ display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .offerl{ display:flex; align-items:center; gap:9px; min-width:0; }
+  .offer-club{ font-size:13.5px; font-weight:700; }
+  .offer-tier{ font-size:9px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .offer-fee{ font-size:11px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; text-align:right; }
+  .offer-comm{ font-size:14px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .offer .btn{ margin-top:9px; }
+
+  .empty{ border:1.5px dashed rgba(17,17,17,.4); padding:20px 16px; margin-top:14px;
+          font-size:13px; color:var(--muted); text-align:center; }
+  .sectiontitle{ display:flex; justify-content:space-between; align-items:baseline; gap:10px;
+    font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin:22px 0 0; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:12px; }
+  .chip{ appearance:none; background:#fff; border:1.5px solid var(--line); color:var(--ink);
+         font:inherit; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; font-weight:700;
+         padding:6px 9px; cursor:pointer; }
+  .chip.active{ background:var(--ink); color:#fff; }
+
+  .summary{ border:1.5px solid var(--line); border-left:6px solid var(--ink); padding:12px 13px; margin-top:14px; }
+  .summary-top{ display:flex; justify-content:space-between; align-items:center; gap:10px;
+    font-size:10px; letter-spacing:.14em; text-transform:uppercase; }
+  .summary-top .x{ background:none; border:0; font:inherit; font-size:14px; cursor:pointer; padding:0 2px; color:var(--ink); }
+  .sline{ display:flex; justify-content:space-between; font-size:12.5px; margin-top:9px; padding-top:8px; border-top:1px solid rgba(17,17,17,.15); font-variant-numeric:tabular-nums; }
+  .sevent{ font-size:12px; color:#4a4a4a; margin-top:6px; line-height:1.4; }
+  .restbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; border:1.5px solid var(--line);
+            background:#f6f6f6; padding:9px 12px; margin-top:14px; }
+  .restbar span{ font-size:10px; letter-spacing:.12em; text-transform:uppercase; }
+  .restbar .btn{ width:auto; padding:9px 12px; }
+
+  .statrows{ margin-top:12px; border-top:1.5px solid var(--line); }
+  .statrow{ display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(17,17,17,.15); font-size:12.5px; }
+  .statrow b{ font-variant-numeric:tabular-nums; }
+
+  .ach{ display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid rgba(17,17,17,.15); }
+  .achmark{ flex:0 0 18px; height:18px; border:1.5px solid var(--line); font-size:11px; font-weight:700; text-align:center; line-height:15px; }
+  .ach.on .achmark{ background:var(--ink); color:#fff; }
+  .ach b{ font-size:12.5px; font-weight:700; display:block; }
+  .ach span{ font-size:11px; color:var(--muted); }
+  .ach.off{ opacity:.5; }
+
+  .logline{ display:flex; gap:10px; padding:9px 0; border-bottom:1px solid rgba(17,17,17,.14); font-size:12.5px; }
+  .logline .w{ flex:0 0 40px; font-size:9.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .logline.dim{ color:#8a8a8a; }
+  footer{ margin-top:26px; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:#b0b0b0; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brandrow">
+      <h1>Futbol agenti</h1>
+      <div class="rank" id="rank">Yangi agent</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="s-money">€0</b><span>Hisob</span></div>
+      <div class="stat"><b id="s-rep">0</b><span>Obro'</span></div>
+      <div class="stat"><b id="s-clients">0</b><span>Mijoz</span></div>
+    </div>
+    <div class="weekbar">
+      <div class="weekleft">
+        <div class="weeklabel" id="s-week">1-mavsum · 1-hafta</div>
+        <div class="energy" id="energy"></div>
+      </div>
+      <button class="btn" data-action="week">Keyingi hafta</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab" data-action="tab" data-tab="clients" id="tab-clients">Mijozlar</button>
+    <button class="tab" data-action="tab" data-tab="market" id="tab-market">Bozor</button>
+    <button class="tab" data-action="tab" data-tab="agency" id="tab-agency">Agentlik</button>
+  </div>
+
+  <main id="view"></main>
+
+  <footer>Har hafta 3 ta harakat · natija telefonda saqlanadi</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============ Telegram ============ */
+var tg = (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
+try {
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    if (tg.setHeaderColor) tg.setHeaderColor("#ffffff");
+    if (tg.setBackgroundColor) tg.setBackgroundColor("#ffffff");
+    if (tg.disableVerticalSwipes) tg.disableVerticalSwipes();
+  }
+} catch (e) {}
+function hap(type){ try { if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(type || "light"); } catch (e) {} }
+function hapOk(){ try { if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); } catch (e) {} }
+
+/* ============ sozlamalar ============ */
+var KEY = "futbol_agenti_v2";
+var MAX_ENERGY = 3;
+var REST_COST = 150000;
+var SEASON_WEEKS = 20;
+var MAX_CLIENTS = 8;
+
+var FIRST = ["Aziz","Bekzod","Sardor","Jasur","Rustam","Timur","Islom","Doston","Kamron","Elyor","Luka","Marco","Diego","Kylian","Erling","Pedro","Tomasz","Nikola","Andre","Yusuf","Amir","Davide","Rafael","Anderson","Nico","Elias","Mateo","Karim"];
+var LAST = ["Karimov","Tursunov","Rahimov","Yusupov","Nazarov","Ergashev","Sobirov","Mirzayev","Qodirov","Abdullayev","Modric","Silva","Costa","Muller","Novak","Petrov","Kovac","Horvat","Berg","Larsen","Diallo","Traore","Mensah","Okafor","Rossi","Duarte","Sanchez","Marchetti","Ferreira","Jovanovic"];
+var POS = ["GK","CB","LB","RB","DM","CM","AM","W","ST"];
+var POS_GROUPS = { ALL:null, GK:["GK"], DEF:["CB","LB","RB"], MID:["DM","CM","AM","W"], FWD:["ST"] };
+
+/* gerblar: klub ranglari va shakli asosida chizilgan uslubiy belgilar */
+var CLUBS = [
+  { n:"Real Madrid",     tier:"elite", label:"Katta klub",  abbr:"RM",   bg:"#F2F4F6", fg:"#C9A227", accent:"#22315B", shape:"shield", stripes:false },
+  { n:"Manchester City", tier:"elite", label:"Katta klub",  abbr:"MC",   bg:"#6CABDD", fg:"#FFFFFF", accent:"#1C2C5B", shape:"circle", stripes:false },
+  { n:"Bayern",          tier:"elite", label:"Katta klub",  abbr:"FCB",  bg:"#DC052D", fg:"#FFFFFF", accent:"#0066B2", shape:"circle", stripes:false },
+  { n:"Paris SG",        tier:"elite", label:"Katta klub",  abbr:"PSG",  bg:"#004170", fg:"#FFFFFF", accent:"#DA291C", shape:"circle", stripes:false },
+  { n:"Barcelona",       tier:"elite", label:"Katta klub",  abbr:"FCB",  bg:"#004D98", fg:"#EDBB00", accent:"#A50044", shape:"shield", stripes:true },
+  { n:"Liverpool",       tier:"elite", label:"Katta klub",  abbr:"LFC",  bg:"#C8102E", fg:"#FFFFFF", accent:"#00B2A9", shape:"shield", stripes:false },
+  { n:"Napoli",          tier:"mid",   label:"O'rta klub",  abbr:"SSC",  bg:"#12A0D7", fg:"#FFFFFF", accent:"#1A2E6E", shape:"circle", stripes:false },
+  { n:"Atalanta",        tier:"mid",   label:"O'rta klub",  abbr:"ATA",  bg:"#1E71B8", fg:"#FFFFFF", accent:"#111111", shape:"shield", stripes:true },
+  { n:"Aston Villa",     tier:"mid",   label:"O'rta klub",  abbr:"AV",   bg:"#670E36", fg:"#FFFFFF", accent:"#95BFE5", shape:"shield", stripes:false },
+  { n:"Lyon",            tier:"mid",   label:"O'rta klub",  abbr:"OL",   bg:"#14387F", fg:"#FFFFFF", accent:"#E00A2E", shape:"shield", stripes:false },
+  { n:"Sevilla",         tier:"mid",   label:"O'rta klub",  abbr:"SFC",  bg:"#FFFFFF", fg:"#D81920", accent:"#D81920", shape:"shield", stripes:false },
+  { n:"Ajax",            tier:"mid",   label:"O'rta klub",  abbr:"AFC",  bg:"#FFFFFF", fg:"#D2122E", accent:"#D2122E", shape:"shield", stripes:true },
+  { n:"Benfica",         tier:"mid",   label:"O'rta klub",  abbr:"SLB",  bg:"#E00A2E", fg:"#FFFFFF", accent:"#F0C300", shape:"shield", stripes:false },
+  { n:"Anderlecht",      tier:"small", label:"Kichik klub", abbr:"RSCA", bg:"#6E2C8F", fg:"#FFFFFF", accent:"#FFFFFF", shape:"circle", stripes:false },
+  { n:"Legia",           tier:"small", label:"Kichik klub", abbr:"L",    bg:"#00713C", fg:"#FFFFFF", accent:"#D4212E", shape:"circle", stripes:false },
+  { n:"Rapid Wien",      tier:"small", label:"Kichik klub", abbr:"SCR",  bg:"#009B48", fg:"#FFFFFF", accent:"#FFFFFF", shape:"shield", stripes:false },
+  { n:"Ferencvaros",     tier:"small", label:"Kichik klub", abbr:"FTC",  bg:"#00A94F", fg:"#FFFFFF", accent:"#111111", shape:"circle", stripes:false },
+  { n:"PAOK",            tier:"small", label:"Kichik klub", abbr:"PAOK", bg:"#111111", fg:"#FFFFFF", accent:"#C8A951", shape:"shield", stripes:false },
+  { n:"Basel",           tier:"small", label:"Kichik klub", abbr:"FCB",  bg:"#D6001C", fg:"#FFFFFF", accent:"#0033A0", shape:"shield", stripes:false }
+];
+
+var RANKS = [
+  { min:0,        name:"Yangi agent" },
+  { min:2000000,  name:"Ishonchli agent" },
+  { min:10000000, name:"Top agent" },
+  { min:30000000, name:"Superagent" },
+  { min:80000000, name:"Legenda" }
+];
+
+var ACH = [
+  { id:"c1",   name:"Birinchi mijoz",  desc:"Bitta mijoz qo'shish",              check:function(s){ return s.clients.length >= 1 || s.transfers >= 1; } },
+  { id:"m1",   name:"Birinchi million",desc:"€1M komissiya yig'ish",              check:function(s){ return s.earned >= 1000000; } },
+  { id:"r25",  name:"Taniqli agent",   desc:"Obro' 25 ga yetish",                 check:function(s){ return s.rep >= 25; } },
+  { id:"c5",   name:"Agentlik",        desc:"5 ta mijoz birga",                   check:function(s){ return s.clients.length >= 5; } },
+  { id:"t10",  name:"Serial sotuvchi", desc:"10 ta transfer",                     check:function(s){ return s.transfers >= 10; } },
+  { id:"d50",  name:"Rekord bitim",    desc:"€50M'lik bitta transfer",            check:function(s){ return s.bestDeal >= 50000000; } },
+  { id:"sea2", name:"Tajriba",         desc:"Ikkinchi mavsumga o'tish",           check:function(s){ return s.season >= 2; } },
+  { id:"m10",  name:"Superagent",      desc:"€10M komissiya yig'ish",             check:function(s){ return s.earned >= 10000000; } }
+];
+
+/* ============ yordamchi ============ */
+function ri(a,b){ return Math.floor(Math.random()*(b-a+1))+a; }
+function rnd(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function pick(arr){ return arr.length ? arr[Math.floor(Math.random()*arr.length)] : null; }
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+function fmt(n){
+  n = Math.round(n);
+  if (n >= 1000000){ var m = n/1000000; return "€" + (m >= 10 ? Math.round(m) : m.toFixed(1).replace(".", ",")) + "M"; }
+  if (n >= 1000) return "€" + Math.round(n/1000) + "k";
+  return "€" + n;
+}
+function roundNice(n){ return Math.max(50000, Math.round(n/50000)*50000); }
+function playerValue(rating, age){
+  var base = Math.pow(Math.max(1, rating - 55), 2) * 40000;
+  var ageFactor = age <= 21 ? 1.4 : age <= 24 ? 1.25 : age <= 28 ? 1 : age <= 31 ? 0.72 : 0.42;
+  return roundNice(base * ageFactor);
+}
+function signingBonus(p){ return roundNice(p.value * 0.04); }
+function repRequired(rating){ return Math.max(0, Math.round((rating - 63))); }
+function rankName(earned){
+  var name = RANKS[0].name;
+  for (var i=0;i<RANKS.length;i++) if (earned >= RANKS[i].min) name = RANKS[i].name;
+  return name;
+}
+function clubByName(name){
+  for (var i=0;i<CLUBS.length;i++) if (CLUBS[i].n === name) return CLUBS[i];
+  return null;
+}
+function wageOf(p){ return Math.max(10000, Math.round(p.value * 0.004 / 1000) * 1000); }
+
+/* ============ gerb chizish ============ */
+var crestSeq = 0;
+function crest(club, size){
+  if (!club) return "";
+  var s = size || 32;
+  var id = "cr" + (crestSeq++);
+  var shape, clip;
+  var shieldPath = "M4 4H36V21C36 30.4 28.5 34.5 20 37C11.5 34.5 4 30.4 4 21V4Z";
+  if (club.shape === "circle"){
+    shape = '<circle cx="20" cy="20" r="17.5" fill="' + club.bg + '" stroke="' + (club.accent || "#111") + '" stroke-width="2"/>';
+    clip = '<circle cx="20" cy="20" r="16.6"/>';
+  } else {
+    shape = '<path d="' + shieldPath + '" fill="' + club.bg + '" stroke="' + (club.accent || "#111") + '" stroke-width="1.8"/>';
+    clip = '<path d="' + shieldPath + '"/>';
+  }
+  var stripes = "";
+  if (club.stripes){
+    stripes =
+      '<g clip-path="url(#' + id + ')">' +
+        '<rect x="4" y="2" width="5.4" height="37" fill="' + club.fg + '" opacity="0.9"/>' +
+        '<rect x="14.8" y="2" width="5.4" height="37" fill="' + club.fg + '" opacity="0.9"/>' +
+        '<rect x="25.6" y="2" width="5.4" height="37" fill="' + club.fg + '" opacity="0.9"/>' +
+      '</g>';
+  }
+  var fs = club.abbr.length >= 4 ? 7.2 : club.abbr.length === 3 ? 8.6 : 10.5;
+  var halo = club.stripes ? ' paint-order="stroke" stroke="' + club.bg + '" stroke-width="2.6"' : "";
+  var label = '<text x="20" y="' + (club.shape === "circle" ? 24 : 23) + '" text-anchor="middle" ' +
+              'font-family="Helvetica,Arial,sans-serif" font-size="' + fs + '" font-weight="700" ' +
+              'letter-spacing="0.4" fill="' + club.fg + '"' + halo + '>' + club.abbr + '</text>';
+  var dot = club.shape === "circle"
+    ? '<circle cx="20" cy="20" r="13.4" fill="none" stroke="' + club.fg + '" stroke-width="1" opacity="0.75"/>'
+    : '<path d="M7 7H33" stroke="' + (club.accent || "#111") + '" stroke-width="1.6"/>';
+  return '<svg class="crest" width="' + s + '" height="' + s + '" viewBox="0 0 40 40" aria-hidden="true">' +
+         '<defs><clipPath id="' + id + '">' + clip + '</clipPath></defs>' +
+         shape + stripes + dot + label + '</svg>';
+}
+
+/* ============ state ============ */
+function fresh(){
+  return {
+    v:2, money:750000, rep:5, week:1, season:1, energy:MAX_ENERGY,
+    clients:[], market:[], earned:0, transfers:0, bestDeal:0,
+    log:[], ach:{}, tab:"clients", idc:1, summary:null,
+    filter:"ALL", sort:"value"
+  };
+}
+
+var state = null;
+try {
+  var raw = localStorage.getItem(KEY);
+  if (raw) state = JSON.parse(raw);
+} catch (e) {}
+if (!state || typeof state !== "object" || !state.clients || state.v !== 2) state = fresh();
+
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function uid(){ return "p" + (state.idc++); }
+
+function makePlayer(boost){
+  var age = ri(17, 33);
+  var ratingMax = clamp(64 + state.week*2 + Math.floor(state.rep/4) + (boost ? 6 : 0), 64, 89);
+  var ratingMin = clamp(56 + Math.floor(state.week/2) + (boost ? 3 : 0), 56, ratingMax - 3);
+  var rating = ri(ratingMin, ratingMax);
+  return {
+    id: uid(),
+    name: rnd(FIRST) + " " + rnd(LAST),
+    pos: rnd(POS),
+    age: age,
+    rating: rating,
+    value: playerValue(rating, age),
+    club: null,
+    former: (Math.random() < 0.55 ? rnd(CLUBS.slice(6,13)) : rnd(CLUBS.slice(13))).n,
+    cooldown: 0,
+    offers: [],
+    morale: 70
+  };
+}
+
+function seedMarket(){
+  state.market = [];
+  for (var i=0;i<4;i++) state.market.push(makePlayer(false));
+  var affordable = false;
+  for (var j=0;j<state.market.length;j++) if (repRequired(state.market[j].rating) <= state.rep) affordable = true;
+  if (!affordable){
+    var cheap = makePlayer(false);
+    cheap.rating = Math.max(56, Math.min(62, cheap.rating));
+    cheap.value = playerValue(cheap.rating, cheap.age);
+    state.market[0] = cheap;
+  }
+}
+
+function addLog(text, dim){
+  state.log.unshift({ w: state.week, text: text, dim: !!dim });
+  if (state.log.length > 70) state.log.length = 70;
+}
+
+/* ============ taklif logikasi ============ */
+function clubFor(rating){
+  var r = Math.random();
+  var elite = CLUBS.slice(0,6), mid = CLUBS.slice(6,13), small = CLUBS.slice(13);
+  if (rating >= 81) return pick(r < 0.7 ? elite : mid);
+  if (rating >= 75) return pick(r < 0.4 ? elite : mid);
+  if (rating >= 68) return pick(r < 0.62 ? mid : small);
+  return pick(r < 0.25 ? mid : small);
+}
+function feeFactor(tier){
+  if (tier === "elite") return 1.0 + Math.random()*0.65;
+  if (tier === "mid") return 0.75 + Math.random()*0.45;
+  return 0.5 + Math.random()*0.4;
+}
+function makeOffers(c){
+  var n = 2 + (Math.random() < 0.5 ? 1 : 0);
+  var offers = [], used = {}, guard = 0;
+  while (offers.length < n && guard < 60){
+    guard++;
+    var club = clubFor(c.rating);
+    if (!club || used[club.n]) continue;
+    used[club.n] = 1;
+    var fee = roundNice(c.value * feeFactor(club.tier));
+    var rate = 0.08 + Math.random()*0.04 + Math.min(0.04, state.rep/1500);
+    offers.push({ club: club.n, tier: club.tier, label: club.label, fee: fee, commission: roundNice(fee * rate) });
+  }
+  offers.sort(function(a,b){ return b.commission - a.commission; });
+  return offers;
+}
+
+/* ============ asosiy harakatlar ============ */
+function signPlayer(id){
+  var idx = -1;
+  for (var i=0;i<state.market.length;i++) if (state.market[i].id === id) idx = i;
+  if (idx < 0) return;
+  if (state.clients.length >= MAX_CLIENTS) return;
+  var p = state.market[idx];
+  var bonus = signingBonus(p);
+  if (state.money < bonus || state.rep < repRequired(p.rating) || state.energy < 1) return;
+
+  state.money -= bonus;
+  state.energy -= 1;
+  p.offers = [];
+  p.cooldown = 0;
+  p.morale = 72;
+  state.clients.push(p);
+  state.market.splice(idx, 1);
+  addLog("Mijoz qo'shildi: " + p.name + " (" + p.pos + ", " + p.rating + "). Bonus " + fmt(bonus) + ".");
+  hapOk();
+  save(); render();
+}
+
+function scout(){
+  if (state.energy < 1) return;
+  state.energy -= 1;
+  state.market.push(makePlayer(true));
+  state.market.push(makePlayer(false));
+  if (state.market.length > 8) state.market = state.market.slice(-8);
+  addLog("Skaner: bozorga 2 ta yangi nom qo'shildi.");
+  save(); render();
+}
+
+function rest(){
+  if (state.money < REST_COST || state.energy >= MAX_ENERGY) return;
+  state.money -= REST_COST;
+  state.energy += 1;
+  addLog("Dam olish: +1 harakat (" + fmt(REST_COST) + ").", true);
+  save(); render();
+}
+
+function findOffers(id){
+  var c = findClient(id);
+  if (!c || state.energy < 1 || c.cooldown > 0) return;
+  state.energy -= 1;
+  c.offers = makeOffers(c);
+  if (!c.offers.length) addLog(c.name + " uchun taklif topilmadi.", true);
+  else addLog(c.name + " uchun " + c.offers.length + " ta taklif keldi.");
+  save(); render();
+}
+
+function acceptOffer(id, index){
+  var c = findClient(id);
+  if (!c || !c.offers || !c.offers[index]) return;
+  var o = c.offers[index];
+  var oldValue = c.value;
+
+  state.money += o.commission;
+  state.earned += o.commission;
+  state.transfers += 1;
+  if (o.fee > state.bestDeal) state.bestDeal = o.fee;
+
+  var repGain = 1 + (o.fee > oldValue * 1.15 ? 1 : 0) + (o.tier === "elite" ? 1 : 0);
+  state.rep += repGain;
+
+  c.club = o.club;
+  c.value = o.fee;
+  c.cooldown = 3;
+  c.offers = [];
+  c.morale = clamp(c.morale + 10, 0, 100);
+
+  addLog(c.name + " → " + o.club + " (" + fmt(o.fee) + "). Komissiya " + fmt(o.commission) + ", obro' +" + repGain + ".");
+  hapOk();
+  save(); render();
+}
+
+function talk(id){
+  var c = findClient(id);
+  if (!c || state.energy < 1 || c.morale >= 100) return;
+  state.energy -= 1;
+  c.morale = clamp(c.morale + 22, 0, 100);
+  addLog("Suhbat: " + c.name + " kayfiyati " + c.morale + "%.", true);
+  save(); render();
+}
+
+function findClient(id){
+  for (var i=0;i<state.clients.length;i++) if (state.clients[i].id === id) return state.clients[i];
+  return null;
+}
+
+function newWeek(){
+  state.week++;
+  state.energy = MAX_ENERGY;
+  var events = [];
+  var income = 0;
+
+  for (var i=0;i<state.clients.length;i++){
+    if (state.clients[i].club) income += wageOf(state.clients[i]);
+  }
+  if (income > 0) state.money += income;
+
+  var leavers = [];
+  for (var j=0;j<state.clients.length;j++){
+    var c = state.clients[j];
+    if (c.offers && c.offers.length){
+      c.morale = clamp(c.morale - 12, 0, 100);
+      events.push(c.name + ": takliflar javobsiz qoldi, kayfiyat -12.");
+    }
+    c.offers = [];
+    if (c.cooldown > 0) c.cooldown--;
+
+    if (c.age <= 23 && c.rating < 92 && Math.random() < 0.32){
+      c.rating += 1;
+      events.push(c.name + " rivojlandi, reyting " + c.rating + ".");
+    } else if (c.age >= 31 && Math.random() < 0.32){
+      c.rating = Math.max(50, c.rating - 1);
+      events.push(c.name + " formadan tushdi, reyting " + c.rating + ".");
+    }
+    c.value = roundNice(playerValue(c.rating, c.age) * (0.92 + Math.random()*0.16));
+
+    if (c.morale <= 0) leavers.push(c);
+  }
+
+  for (var k=0;k<leavers.length;k++){
+    var lv = leavers[k];
+    state.clients = state.clients.filter(function(x){ return x.id !== lv.id; });
+    state.rep = Math.max(0, state.rep - 2);
+    events.push(lv.name + " siz bilan ishlashni to'xtatdi (kayfiyat 0).");
+  }
+
+  seedMarket();
+
+  var ev = randomEvent();
+  if (ev) events.push(ev);
+
+  if (state.week > 1 && (state.week - 1) % SEASON_WEEKS === 0){
+    state.season += 1;
+    var bonus = 500000 + state.clients.length * 150000;
+    state.money += bonus;
+    state.rep += 5;
+    for (var m=0;m<state.clients.length;m++){
+      state.clients[m].age += 1;
+      state.clients[m].value = roundNice(playerValue(state.clients[m].rating, state.clients[m].age));
+    }
+    events.push("Mavsum yakunlandi! Mukofot " + fmt(bonus) + ", obro' +5. O'yinchilar bir yoshga katta bo'ldi.");
+    hapOk();
+  }
+
+  state.summary = { week: state.week, income: income, events: events };
+  save(); render();
+}
+
+function randomEvent(){
+  var r = Math.random();
+  if (r < 0.16 && state.clients.length){
+    var c = pick(state.clients);
+    c.value = roundNice(c.value * 0.82);
+    c.morale = clamp(c.morale - 8, 0, 100);
+    return c.name + " jarohat oldi, qiymat -18%.";
+  }
+  if (r < 0.34 && state.clients.length){
+    var withClub = state.clients.filter(function(x){ return x.cooldown === 0; });
+    var t = pick(withClub);
+    if (t){
+      t.offers = makeOffers(t);
+      if (t.offers.length) return t.name + " uchun klubdan qiziqish bor — takliflarni ko'ring.";
+    }
+    return null;
+  }
+  if (r < 0.5){
+    state.rep += 1;
+    return "Telegramdagi intervyu: obro' +1.";
+  }
+  if (r < 0.62){
+    state.rep = Math.max(0, state.rep - 2);
+    return "Skandal: obro' -2.";
+  }
+  if (r < 0.82){
+    var p = makePlayer(true);
+    state.market.push(p);
+    return "Yosh iste'dod bozorga chiqdi: " + p.name + ", reyting " + p.rating + ".";
+  }
+  return null;
+}
+
+function setFilter(f){ state.filter = f; hap(); save(); render(); }
+function setSort(s){ state.sort = s; hap(); save(); render(); }
+function dismissSummary(){ state.summary = null; hap(); save(); render(); }
+
+function checkAch(){
+  for (var i=0;i<ACH.length;i++){
+    var a = ACH[i];
+    if (!state.ach[a.id] && a.check(state)){
+      state.ach[a.id] = true;
+      state.rep += 2;
+      state.money += 100000;
+      addLog("Yutuq: " + a.name + " (+2 obro', €100k).");
+      hapOk();
+    }
+  }
+}
+
+function share(){
+  var text = "Men futbol agentiman: " + fmt(state.earned) + " komissiya, " + state.transfers +
+             " transfer, obro' " + state.rep + ". Unvonim — " + rankName(state.earned) + ". Sen ham urinib ko'r!";
+  try {
+    if (tg && tg.openTelegramLink){
+      tg.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent("https://t.me") + "&text=" + encodeURIComponent(text));
+    } else if (navigator.share){
+      navigator.share({ text: text });
+    } else if (navigator.clipboard){
+      navigator.clipboard.writeText(text);
+      window.alert("Nusxa olindi:\n" + text);
+    } else {
+      window.alert(text);
+    }
+  } catch (e) { window.alert(text); }
+}
+
+function resetGame(){
+  if (!window.confirm("O'yinni noldan boshlaymizmi? Barcha natijalar o'chadi.")) return;
+  state = fresh();
+  seedMarket();
+  addLog("Yangi karyera boshlandi. Omad!", true);
+  save(); render();
+}
+
+/* ============ ko'rinish ============ */
+function moraleBar(c){
+  return '<div class="morale"><div class="morale-top"><span>Kayfiyat</span><span>' + c.morale + '%</span></div>' +
+         '<div class="mbar"><span style="width:' + clamp(c.morale,0,100) + '%"></span></div></div>';
+}
+
+function clientCard(c){
+  var club = c.club ? clubByName(c.club) : null;
+  var html = '<div class="card">';
+  html += '<div class="card-top"><div>';
+  html += '<div class="name">' + c.name + '</div>';
+  html += '<div class="clubrow">' + (club ? crest(club, 26) : '') +
+          '<span class="club">' + (c.club || "Erkin agent") + ' · ' + c.age + ' yosh</span></div>';
+  html += '</div><div class="pos">' + c.pos + '</div></div>';
+
+  html += '<div class="grid">';
+  html += '<div class="kv"><i>Reyting</i><b>' + c.rating + '</b></div>';
+  html += '<div class="kv"><i>Qiymat</i><b>' + fmt(c.value) + '</b></div>';
+  html += '<div class="kv"><i>Haftalik ulush</i><b>' + (c.club ? fmt(wageOf(c)) : "—") + '</b></div>';
+  html += '<div class="kv"><i>Holat</i><b>' + (c.cooldown > 0 ? c.cooldown + " hafta dam" : "Tayyor") + '</b></div>';
+  html += '</div>';
+
+  html += moraleBar(c);
+
+  if (c.offers && c.offers.length){
+    for (var j=0;j<c.offers.length;j++){
+      var o = c.offers[j];
+      var oc = clubByName(o.club);
+      html += '<div class="offer">';
+      html += '<div class="offer-top"><div class="offerl">' + crest(oc, 30) + '<div>' +
+              '<div class="offer-club">' + o.club + '</div>' +
+              '<div class="offer-tier">' + o.label + '</div></div></div>';
+      html += '<div class="offer-fee"><div class="offer-comm">' + fmt(o.commission) + '</div>' +
+              'transfer ' + fmt(o.fee) + '</div></div>';
+      html += '<button class="btn ghost" data-action="accept" data-id="' + c.id + '" data-idx="' + j + '">Qabul qilish</button>';
+      html += '</div>';
+    }
+    html += '<div class="note">Takliflar faqat shu hafta amal qiladi.</div>';
+  } else if (c.cooldown > 0){
+    html += '<div class="note">Yangi shartnoma ' + c.cooldown + ' haftadan keyin mumkin.</div>';
+    html += '<div class="btnrow"><button class="btn ghost" data-action="talk" data-id="' + c.id + '"' +
+            (state.energy < 1 || c.morale >= 100 ? " disabled" : "") + '>Muloqot · 1 harakat</button></div>';
+  } else {
+    html += '<div class="btnrow">';
+    html += '<button class="btn" data-action="find" data-id="' + c.id + '"' +
+            (state.energy < 1 ? " disabled" : "") + '>' + (state.energy < 1 ? "Harakat tugadi" : "Taklif izlash · 1") + '</button>';
+    html += '<button class="btn ghost" data-action="talk" data-id="' + c.id + '"' +
+            (state.energy < 1 || c.morale >= 100 ? " disabled" : "") + '>Muloqot · 1</button>';
+    html += '</div>';
+  }
+
+  html += '</div>';
+  return html;
+}
+
+function clientsView(){
+  if (!state.clients.length){
+    return '<div class="empty">Hali mijozingiz yo\'q.<br>«Bozor» bo\'limidan birinchi o\'yinchini qo\'shing.</div>';
+  }
+  var html = '<div class="sectiontitle"><span>Mijozlar · ' + state.clients.length + '/' + MAX_CLIENTS + '</span>' +
+             '<span>Haftalik ulush yig\'iladi</span></div>';
+  var sorted = state.clients.slice().sort(function(a,b){ return b.value - a.value; });
+  for (var i=0;i<sorted.length;i++) html += clientCard(sorted[i]);
+  return html;
+}
+
+function marketPlayerCard(p){
+  var bonus = signingBonus(p);
+  var need = repRequired(p.rating);
+  var noMoney = state.money < bonus;
+  var noRep = state.rep < need;
+  var noEnergy = state.energy < 1;
+  var full = state.clients.length >= MAX_CLIENTS;
+
+  var html = '<div class="card">';
+  html += '<div class="card-top"><div>';
+  html += '<div class="name">' + p.name + '</div>';
+  html += '<div class="clubrow">' + crest(clubByName(p.former), 26) +
+          '<span class="club">' + (p.former ? 'Sobiq klub: ' + p.former : 'Erkin agent') + ' · ' + p.age + ' yosh' +
+          (p.age <= 21 ? ' · iste\'dod' : '') + '</span></div>';
+  html += '</div><div class="pos">' + p.pos + '</div></div>';
+
+  html += '<div class="grid">';
+  html += '<div class="kv"><i>Reyting</i><b>' + p.rating + '</b></div>';
+  html += '<div class="kv"><i>Qiymat</i><b>' + fmt(p.value) + '</b></div>';
+  html += '<div class="kv"><i>Bonus</i><b>' + fmt(bonus) + '</b></div>';
+  html += '<div class="kv"><i>Kerak obro\'' + '</i><b>' + need + '</b></div>';
+  html += '</div>';
+
+  var dis = (noMoney || noRep || noEnergy || full) ? " disabled" : "";
+  var label = full ? "Ro'yxat to'la" : noRep ? "Obro' yetarli emas (" + need + ")" :
+              noMoney ? "Pul yetarli emas" : noEnergy ? "Harakat tugadi" : "Mijoz qilish · " + fmt(bonus);
+  html += '<button class="btn" data-action="sign" data-id="' + p.id + '"' + dis + '>' + label + '</button>';
+  html += '</div>';
+  return html;
+}
+
+function marketView(){
+  var html = '<div class="chips">';
+  var keys = ["ALL","GK","DEF","MID","FWD"];
+  var labels = { ALL:"Barchasi", GK:"Darvozabon", DEF:"Himoya", MID:"O'rta", FWD:"Hujum" };
+  for (var i=0;i<keys.length;i++){
+    html += '<button class="chip' + (state.filter === keys[i] ? " active" : "") + '" data-action="filter" data-v="' + keys[i] + '">' + labels[keys[i]] + '</button>';
+  }
+  html += '</div>';
+
+  html += '<div class="chips">';
+  var sorts = [["value","Qiymat"],["rating","Reyting"],["age","Yosh"]];
+  for (var j=0;j<sorts.length;j++){
+    html += '<button class="chip' + (state.sort === sorts[j][0] ? " active" : "") + '" data-action="sort" data-v="' + sorts[j][0] + '">' + sorts[j][1] + '</button>';
+  }
+  html += '</div>';
+
+  var group = POS_GROUPS[state.filter];
+  var list = state.market.filter(function(p){ return !group || group.indexOf(p.pos) >= 0; });
+  list.sort(function(a,b){
+    if (state.sort === "rating") return b.rating - a.rating;
+    if (state.sort === "age") return a.age - b.age;
+    return b.value - a.value;
+  });
+
+  if (!list.length){
+    html += '<div class="empty">Bu filtrda o\'yinchi yo\'q.<br>Boshqa filtrni tanlang yoki «Keyingi hafta»ni bosing.</div>';
+  } else {
+    for (var k=0;k<list.length;k++) html += marketPlayerCard(list[k]);
+  }
+
+  html += '<div style="margin-top:16px"><button class="btn ghost" data-action="scout"' +
+          (state.energy < 1 ? " disabled" : "") + '>Skaner: 2 yangi nom · 1 harakat</button></div>';
+  return html;
+}
+
+function agencyView(){
+  var html = '';
+  html += '<div class="statrows">';
+  html += '<div class="statrow"><span>Umumiy komissiya</span><b>' + fmt(state.earned) + '</b></div>';
+  html += '<div class="statrow"><span>Transferlar</span><b>' + state.transfers + '</b></div>';
+  html += '<div class="statrow"><span>Rekord bitim</span><b>' + (state.bestDeal ? fmt(state.bestDeal) : "—") + '</b></div>';
+  html += '<div class="statrow"><span>Mavsum / hafta</span><b>' + state.season + ' / ' + state.week + '</b></div>';
+  html += '<div class="statrow"><span>Obro\'</span><b>' + state.rep + '</b></div>';
+  html += '<div class="statrow"><span>Unvon</span><b>' + rankName(state.earned) + '</b></div>';
+  html += '</div>';
+
+  html += '<div class="sectiontitle"><span>Yutuqlar</span><span>' + countAch() + '/' + ACH.length + '</span></div>';
+  for (var i=0;i<ACH.length;i++){
+    var a = ACH[i];
+    var on = !!state.ach[a.id];
+    html += '<div class="ach ' + (on ? "on" : "off") + '"><div class="achmark">' + (on ? "✓" : "") + '</div>' +
+            '<div><b>' + a.name + '</b><span>' + a.desc + '</span></div></div>';
+  }
+
+  html += '<div class="sectiontitle"><span>Jurnal</span><span>' + state.log.length + ' yozuv</span></div>';
+  if (!state.log.length){
+    html += '<div class="empty">Jurnal hozircha bo\'sh.</div>';
+  } else {
+    html += '<div style="margin-top:10px">';
+    for (var j=0;j<state.log.length;j++){
+      var l = state.log[j];
+      html += '<div class="logline' + (l.dim ? " dim" : "") + '"><div class="w">' + l.w + '-h</div><div>' + l.text + '</div></div>';
+    }
+    html += '</div>';
+  }
+
+  html += '<div style="margin-top:22px"><button class="btn" data-action="share">Natijani ulashish</button></div>';
+  html += '<div style="margin-top:8px"><button class="btn ghost" data-action="reset">O\'yinni qaytadan boshlash</button></div>';
+  return html;
+}
+
+function countAch(){
+  var n = 0;
+  for (var k in state.ach) if (state.ach[k]) n++;
+  return n;
+}
+
+function summaryCard(){
+  var s = state.summary;
+  if (!s) return "";
+  var html = '<div class="summary"><div class="summary-top"><b>' + s.week + '-hafta xulosasi</b>' +
+             '<button class="x" data-action="dismiss">✕</button></div>';
+  html += '<div class="sline"><span>Maosh ulushi</span><b>+' + fmt(s.income) + '</b></div>';
+  if (s.events && s.events.length){
+    for (var i=0;i<s.events.length;i++) html += '<div class="sevent">— ' + s.events[i] + '</div>';
+  } else {
+    html += '<div class="sevent">— Tinch hafta, hech qanday voqea bo\'lmadi.</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function render(){
+  checkAch();
+
+  document.getElementById("s-money").textContent = fmt(state.money);
+  document.getElementById("s-rep").textContent = String(state.rep);
+  document.getElementById("s-clients").textContent = String(state.clients.length);
+  document.getElementById("s-week").textContent = state.season + '-mavsum · ' + state.week + '-hafta';
+  document.getElementById("rank").textContent = rankName(state.earned);
+
+  var dots = "";
+  for (var i=0;i<MAX_ENERGY;i++) dots += '<span class="dot' + (i < state.energy ? " on" : "") + '"></span>';
+  document.getElementById("energy").innerHTML = dots;
+
+  document.getElementById("tab-clients").className = "tab" + (state.tab === "clients" ? " active" : "");
+  document.getElementById("tab-market").className = "tab" + (state.tab === "market" ? " active" : "");
+  document.getElementById("tab-agency").className = "tab" + (state.tab === "agency" ? " active" : "");
+
+  var body = "";
+  if (state.energy === 0){
+    body += '<div class="restbar"><span>Harakat tugadi</span>' +
+            '<button class="btn ghost tiny" data-action="rest"' + (state.money < REST_COST ? " disabled" : "") + '>Dam olish · ' + fmt(REST_COST) + '</button></div>';
+  }
+  body += summaryCard();
+
+  if (state.tab === "market") body += marketView();
+  else if (state.tab === "agency") body += agencyView();
+  else body += clientsView();
+
+  document.getElementById("view").innerHTML = body;
+}
+
+/* ============ hodisalar ============ */
+document.addEventListener("click", function(e){
+  var t = e.target && e.target.closest ? e.target.closest("[data-action]") : null;
+  if (!t) return;
+  var a = t.getAttribute("data-action");
+  if (t.disabled) return;
+  if (a === "tab"){ state.tab = t.getAttribute("data-tab"); hap(); save(); render(); }
+  else if (a === "week"){ hap(); newWeek(); }
+  else if (a === "sign"){ hap(); signPlayer(t.getAttribute("data-id")); }
+  else if (a === "find"){ hap(); findOffers(t.getAttribute("data-id")); }
+  else if (a === "accept"){ hap(); acceptOffer(t.getAttribute("data-id"), parseInt(t.getAttribute("data-idx"), 10)); }
+  else if (a === "talk"){ hap(); talk(t.getAttribute("data-id")); }
+  else if (a === "scout"){ hap(); scout(); }
+  else if (a === "rest"){ hap(); rest(); }
+  else if (a === "filter"){ setFilter(t.getAttribute("data-v")); }
+  else if (a === "sort"){ setSort(t.getAttribute("data-v")); }
+  else if (a === "dismiss"){ dismissSummary(); }
+  else if (a === "share"){ hap(); share(); }
+  else if (a === "reset"){ hap(); resetGame(); }
+});
+
+if (!state.market || !state.market.length) seedMarket();
+render();
+save();
+})();
+</script>
+</body>
+</html>
